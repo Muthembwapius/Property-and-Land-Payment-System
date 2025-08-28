@@ -1,5 +1,22 @@
+// src/pages/Purchases.jsx
 import { useEffect, useState } from "react";
 import axios from "axios";
+import {
+  Box,
+  Typography,
+  Paper,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Select,
+  MenuItem,
+  Button,
+  CircularProgress,
+  Alert,
+} from "@mui/material";
 
 const Purchases = () => {
   const [purchases, setPurchases] = useState([]);
@@ -61,87 +78,102 @@ const Purchases = () => {
   };
 
   return (
-    <div className="p-6">
-      <h2 className="text-2xl font-bold mb-4">All Purchases</h2>
+    <Box sx={{ p: 3 }}>
+      <Typography variant="h4" fontWeight="bold" gutterBottom>
+        All Purchases
+      </Typography>
 
-      {loading && <p className="text-gray-600">Loading purchases...</p>}
-      {error && <p className="text-red-500">{error}</p>}
+      {loading && (
+        <Box sx={{ display: "flex", justifyContent: "center", p: 3 }}>
+          <CircularProgress />
+        </Box>
+      )}
+      {error && <Alert severity="error">{error}</Alert>}
 
       {!loading && purchases.length === 0 && (
-        <p className="text-gray-500">No purchases found.</p>
+        <Alert severity="info">No purchases found.</Alert>
       )}
 
       {!loading && purchases.length > 0 && (
-        <div className="overflow-x-auto border rounded-md">
-          <table className="min-w-full text-sm">
-            <thead className="bg-gray-100 text-left">
-              <tr>
-                <th className="px-4 py-2 border">Parcel Number</th> 
-                <th className="px-4 py-2 border">Full Name</th>
-                <th className="px-4 py-2 border">ID Number</th>
-                <th className="px-4 py-2 border">Email</th>
-                <th className="px-4 py-2 border">Phone</th>
-                <th className="px-4 py-2 border">Amount (KES)</th>
-                <th className="px-4 py-2 border">Status</th>
-                <th className="px-4 py-2 border">Transaction ID</th>
-                <th className="px-4 py-2 border">Date</th>
-                <th className="px-4 py-2 border">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
+        <TableContainer component={Paper} sx={{ borderRadius: 2, boxShadow: 3 }}>
+          <Table size="small">
+            <TableHead>
+              <TableRow sx={{ backgroundColor: "#f5f5f5" }}>
+                <TableCell><b>Parcel Number</b></TableCell>
+                <TableCell><b>Full Name</b></TableCell>
+                <TableCell><b>ID Number</b></TableCell>
+                <TableCell><b>Email</b></TableCell>
+                <TableCell><b>Phone</b></TableCell>
+                <TableCell><b>Amount (KES)</b></TableCell>
+                <TableCell><b>Status</b></TableCell>
+                <TableCell><b>Transaction ID</b></TableCell>
+                <TableCell><b>Date</b></TableCell>
+                <TableCell><b>Actions</b></TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
               {purchases.map((p) => (
-                <tr key={p._id}>
-                  <td className="px-4 py-2 border">{p.landId || "—"}</td>
-                  <td className="px-4 py-2 border">{p.fullName}</td>
-                  <td className="px-4 py-2 border">{p.nationalId}</td>
-                  <td className="px-4 py-2 border">{p.email || "—"}</td>
-                  <td className="px-4 py-2 border">{p.phoneNumber}</td>
-                  <td className="px-4 py-2 border">{p.amount?.toLocaleString() || "—"}</td>
+                <TableRow key={p._id} hover>
+                  <TableCell>{p.landId || "—"}</TableCell>
+                  <TableCell>{p.fullName}</TableCell>
+                  <TableCell>{p.nationalId}</TableCell>
+                  <TableCell>{p.email || "—"}</TableCell>
+                  <TableCell>{p.phoneNumber}</TableCell>
+                  <TableCell>{p.amount?.toLocaleString() || "—"}</TableCell>
 
-                  <td className="px-4 py-2 border">
-                    <select
+                  <TableCell>
+                    <Select
                       value={statusChanges[p._id] || p.paymentStatus}
                       onChange={(e) => handleStatusChange(p._id, e.target.value)}
-                      className="border rounded px-2 py-1"
+                      size="small"
+                      sx={{ minWidth: 140 }}
                     >
-                      <option value="Under Review">Under Review</option>
-                      <option value="Reviewed">Reviewed</option>
-                      <option value="Complete">Complete</option>
-                      <option value="Rejected">Rejected</option>
-                    </select>
-                  </td>
+                      <MenuItem value="Under Review">Under Review</MenuItem>
+                      <MenuItem value="Reviewed">Reviewed</MenuItem>
+                      <MenuItem value="Complete">Complete</MenuItem>
+                      <MenuItem value="Rejected">Rejected</MenuItem>
+                    </Select>
+                  </TableCell>
 
-                  <td className="px-4 py-2 border text-xs break-all">{p._id}</td>
-                  <td className="px-4 py-2 border text-xs">
-                    {new Date(p.createdAt).toLocaleDateString()}<br />
-                    <span className="text-gray-500 text-xs">
+                  <TableCell sx={{ fontSize: "0.8rem", wordBreak: "break-word" }}>
+                    {p._id}
+                  </TableCell>
+                  <TableCell sx={{ fontSize: "0.8rem" }}>
+                    {new Date(p.createdAt).toLocaleDateString()} <br />
+                    <Typography variant="caption" color="text.secondary">
                       {new Date(p.createdAt).toLocaleTimeString()}
-                    </span>
-                  </td>
+                    </Typography>
+                  </TableCell>
 
-                  <td className="px-4 py-2 border space-y-2">
-                    <button
-                      onClick={() => updateStatus(p._id)}
-                      className="bg-blue-600 text-white px-3 py-1 rounded hover:bg-blue-700"
-                    >
-                      Update
-                    </button>
-                    {p.paymentStatus === "Complete" && (
-                      <button
-                        onClick={() => resendReceipt(p._id)}
-                        className="bg-green-600 text-white px-3 py-1 rounded hover:bg-green-700"
+                  <TableCell>
+                    <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
+                      <Button
+                        variant="contained"
+                        color="primary"
+                        size="small"
+                        onClick={() => updateStatus(p._id)}
                       >
-                        Send Receipt Again
-                      </button>
-                    )}
-                  </td>
-                </tr>
+                        Update
+                      </Button>
+                      {p.paymentStatus === "Complete" && (
+                        <Button
+                          variant="contained"
+                          color="success"
+                          size="small"
+                          onClick={() => resendReceipt(p._id)}
+                        >
+                          Send Receipt Again
+                        </Button>
+                      )}
+                    </Box>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </TableBody>
+          </Table>
+        </TableContainer>
       )}
-    </div>
+    </Box>
   );
 };
 

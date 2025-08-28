@@ -1,4 +1,16 @@
 import React, { useState } from "react";
+import {
+  Box,
+  Button,
+  TextField,
+  Typography,
+  Paper,
+  CircularProgress,
+  List,
+  ListItem,
+  ListItemText,
+  Divider,
+} from "@mui/material";
 
 const TransactionStatus = () => {
   const [transactionId, setTransactionId] = useState("");
@@ -32,70 +44,144 @@ const TransactionStatus = () => {
   };
 
   return (
-    <div className="max-w-xl mx-auto p-6 bg-white rounded shadow mt-8">
-      <h2 className="text-xl font-bold mb-4 text-center text-gray-800">
-        🧾 Check Transaction Status
-      </h2>
-
-      <form onSubmit={handleCheckStatus} className="space-y-4">
-        <input
-          type="text"
-          value={transactionId}
-          onChange={(e) => setTransactionId(e.target.value)}
-          placeholder="Enter Transaction ID"
-          className="w-full border px-4 py-2 rounded"
-          required
-        />
-
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded"
+    <Box
+      sx={{
+        maxWidth: 600,
+        mx: "auto",
+        mt: 6,
+        px: 3,
+      }}
+    >
+      <Paper elevation={3} sx={{ p: 4, borderRadius: 3 }}>
+        <Typography
+          variant="h5"
+          align="center"
+          sx={{ mb: 3, fontWeight: "bold", color: "maroon" }}
         >
-          {loading ? "Checking..." : "Check Status"}
-        </button>
-      </form>
+          🧾 Check Transaction Status
+        </Typography>
 
-      {transaction && (
-        <div className="mt-6 bg-green-50 border border-green-300 p-4 rounded text-sm">
-          <h3 className="font-semibold mb-2 text-green-700">✅ Transaction Found</h3>
-          <ul className="space-y-1 text-gray-700">
-            <li><strong>Transaction ID:</strong> {transaction.transactionId || transaction._id}</li>
-            <li><strong>Name:</strong> {transaction.fullName || "—"}</li>
-            <li><strong>ID Number:</strong> {transaction.nationalId || "—"}</li>
-            <li><strong>Phone:</strong> {transaction.phoneNumber || "—"}</li>
-            <li><strong>Email:</strong> {transaction.email || "—"}</li>
-            <li><strong>Property ID:</strong> {transaction.landId || "—"}</li>
-            <li><strong>Amount:</strong> KES {transaction.amount?.toLocaleString() || "—"}</li>
-            <li><strong>Status:</strong> {transaction.paymentStatus || "—"}</li>
-            <li><strong>M-Pesa Receipt:</strong> {transaction.mpesaReceipt || "Pending"}</li>
-            <li>
-              <strong>Date:</strong>{" "}
-              {transaction.createdAt
-                ? new Date(transaction.createdAt).toLocaleString()
-                : "—"}
-            </li>
-          </ul>
+        <form onSubmit={handleCheckStatus}>
+          <TextField
+            label="Enter Transaction ID"
+            variant="outlined"
+            value={transactionId}
+            onChange={(e) => setTransactionId(e.target.value)}
+            fullWidth
+            required
+            sx={{ mb: 3 }}
+          />
 
-          {/* Receipt download button */}
-          <a
-            href={`http://localhost:5000/api/purchases/${transaction.transactionId}/receipt`}
-            className="mt-4 inline-block bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded"
-            download
-            target="_blank"
-            rel="noopener noreferrer"
+          <Button
+            type="submit"
+            fullWidth
+            variant="contained"
+            color="primary"
+            sx={{ py: 1.5, fontWeight: "bold" }}
+            disabled={loading}
           >
-            📥 Download Receipt
-          </a>
-        </div>
-      )}
+            {loading ? <CircularProgress size={24} color="inherit" /> : "Check Status"}
+          </Button>
+        </form>
 
-      {error && (
-        <div className="mt-4 p-3 bg-red-100 text-red-800 rounded border border-red-300">
-          {error}
-        </div>
-      )}
-    </div>
+        {transaction && (
+          <Paper
+            elevation={2}
+            sx={{ mt: 4, p: 3, bgcolor: "green.50", borderRadius: 2 }}
+          >
+            <Typography variant="h6" sx={{ mb: 2, color: "green" }}>
+              ✅ Transaction Found
+            </Typography>
+
+            <List dense>
+              <ListItem>
+                <ListItemText
+                  primary="Transaction ID"
+                  secondary={transaction.transactionId || transaction._id}
+                />
+              </ListItem>
+              <Divider />
+              <ListItem>
+                <ListItemText primary="Name" secondary={transaction.fullName || "—"} />
+              </ListItem>
+              <Divider />
+              <ListItem>
+                <ListItemText primary="ID Number" secondary={transaction.nationalId || "—"} />
+              </ListItem>
+              <Divider />
+              <ListItem>
+                <ListItemText primary="Phone" secondary={transaction.phoneNumber || "—"} />
+              </ListItem>
+              <Divider />
+              <ListItem>
+                <ListItemText primary="Email" secondary={transaction.email || "—"} />
+              </ListItem>
+              <Divider />
+              <ListItem>
+                <ListItemText primary="Property ID" secondary={transaction.landId || "—"} />
+              </ListItem>
+              <Divider />
+              <ListItem>
+                <ListItemText
+                  primary="Amount"
+                  secondary={`KES ${transaction.amount?.toLocaleString() || "—"}`}
+                />
+              </ListItem>
+              <Divider />
+              <ListItem>
+                <ListItemText primary="Status" secondary={transaction.paymentStatus || "—"} />
+              </ListItem>
+              <Divider />
+              <ListItem>
+                <ListItemText
+                  primary="M-Pesa Receipt"
+                  secondary={transaction.mpesaReceipt || "Pending"}
+                />
+              </ListItem>
+              <Divider />
+              <ListItem>
+                <ListItemText
+                  primary="Date"
+                  secondary={
+                    transaction.createdAt
+                      ? new Date(transaction.createdAt).toLocaleString()
+                      : "—"
+                  }
+                />
+              </ListItem>
+            </List>
+
+            <Button
+              href={`http://localhost:5000/api/purchases/${transaction.transactionId}/receipt`}
+              target="_blank"
+              rel="noopener noreferrer"
+              variant="outlined"
+              color="primary"
+              fullWidth
+              sx={{ mt: 3 }}
+            >
+              📥 Download Receipt
+            </Button>
+          </Paper>
+        )}
+
+        {error && (
+          <Paper
+            elevation={1}
+            sx={{
+              mt: 3,
+              p: 2,
+              bgcolor: "#fdecea",
+              color: "#b71c1c",
+              border: "1px solid #f5c6cb",
+              borderRadius: 2,
+            }}
+          >
+            {error}
+          </Paper>
+        )}
+      </Paper>
+    </Box>
   );
 };
 

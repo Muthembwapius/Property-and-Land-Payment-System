@@ -1,42 +1,87 @@
-import { useState } from "react";
+import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
+import {
+  Box,
+  Button,
+  TextField,
+  Typography,
+  Paper,
+} from "@mui/material";
 
-const Login = () => {
-  const { login } = useAuth();
-  const navigate = useNavigate();
-  const [form, setForm] = useState({ username: "", password: "" });
+const Login: React.FC = () => {
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const navigate = useNavigate();
 
-  const handleSubmit = (e) => {
+  const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
-    const success = login(form.username, form.password);
-    if (success) navigate("/");
-    else setError("Invalid credentials");
+
+    // ✅ Hardcoded credentials
+    const validUsername = "admin";
+    const validPassword = "password123";
+
+    if (username === validUsername && password === validPassword) {
+      localStorage.setItem("isLoggedIn", "true"); // store login state
+      navigate("/dashboard"); // redirect to dashboard
+    } else {
+      setError("Invalid username or password");
+    }
   };
 
   return (
-    <div className="p-4 max-w-sm mx-auto mt-20 border rounded">
-      <h2 className="text-xl font-bold mb-4">Admin Login</h2>
-      <form onSubmit={handleSubmit}>
-        <input
-          type="text"
-          placeholder="Username"
-          className="block w-full mb-2 border p-2"
-          value={form.username}
-          onChange={(e) => setForm({ ...form, username: e.target.value })}
-        />
-        <input
-          type="password"
-          placeholder="Password"
-          className="block w-full mb-2 border p-2"
-          value={form.password}
-          onChange={(e) => setForm({ ...form, password: e.target.value })}
-        />
-        {error && <div className="text-red-500 mb-2">{error}</div>}
-        <button className="bg-blue-600 text-white px-4 py-2">Login</button>
-      </form>
-    </div>
+    <Box
+      sx={{
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        height: "100vh",
+        backgroundColor: "#f4f6f8",
+      }}
+    >
+      <Paper elevation={3} sx={{ p: 4, width: 350 }}>
+        <Typography variant="h5" align="center" gutterBottom>
+          Admin Login
+        </Typography>
+
+        <form onSubmit={handleLogin}>
+          <TextField
+            label="Username"
+            variant="outlined"
+            fullWidth
+            margin="normal"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+          />
+
+          <TextField
+            label="Password"
+            type="password"
+            variant="outlined"
+            fullWidth
+            margin="normal"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+
+          {error && (
+            <Typography color="error" variant="body2" align="center">
+              {error}
+            </Typography>
+          )}
+
+          <Button
+            type="submit"
+            variant="contained"
+            color="primary"
+            fullWidth
+            sx={{ mt: 2 }}
+          >
+            Login
+          </Button>
+        </form>
+      </Paper>
+    </Box>
   );
 };
 

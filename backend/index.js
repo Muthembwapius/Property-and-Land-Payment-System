@@ -26,10 +26,14 @@ app.use(express.json({
   }
 }));
 app.use(cors({
-  origin: ['http://localhost:3000', 'http://localhost:5173'],
-  methods: ['GET', 'POST', 'PATCH'],
+  origin: ["http://localhost:3000", "http://localhost:5173"],
+  methods: ["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"],
   credentials: true
 }));
+const authRoutes = require("./routes/auth");
+app.use("/api/auth", authRoutes);
+
 const path = require('path');
 app.use('/static', express.static(path.join(__dirname, 'static')));
 
@@ -52,7 +56,8 @@ const purchaseSchema = new mongoose.Schema({
   amount: Number,
   paymentStatus: { type: String, default: "Under Review" },
   mpesaReceipt: String,
-  checkoutRequestID: String
+  checkoutRequestID: String,
+  userId: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
 }, { timestamps: true });
 
 const Purchase = mongoose.model('Purchase', purchaseSchema);
@@ -113,6 +118,8 @@ const sendEmail = async (to, receipt, amount, transactionId, tx) => {
 app.get('/', (_, res) => res.send('Backend is running...'));
 
 // User initiates payment (frontend)
+const { requireAuth } = require("./middleware/auth");
+
 app.post('/api/payment', async (req, res) => {
    console.log("📥 Received POST /api/payment");
    
@@ -134,6 +141,22 @@ app.post('/api/payment', async (req, res) => {
     await Purchase.findByIdAndUpdate(tx._id, {
       checkoutRequestID: stkRes.CheckoutRequestID,
     });
+    // Notify the user
+if (users[tx._id]) {
+  io.to(users[tx._id]).emit("notification", {
+    message: `Your payment with Transaction ID: ${tx._id} has been initiated.`,
+    type: "payment",
+  });
+}
+
+// Notify all admins
+admins.forEach((adminSocketId) => {
+  io.to(adminSocketId).emit("notification", {
+    message: `${name} initiated a payment for parcel ${landId} (Transaction ID: ${tx._id})`,
+    type: "admin",
+  });
+});
+
 
     res.status(201).json({
       message: 'STK push sent to phone',
@@ -392,13 +415,22 @@ app.post('/api/mpesa/callback', async (req, res) => {
 // Emit WebSocket event for payment success
 const io = req.app.get("io"); // Access Socket.IO instance
 if (io && updated) {
-  io.emit("paymentSuccess", {
-    transactionId: updated._id,
-    status: "Paid",
-    receipt: receipt,
-    amount,
-    phone: updated.phoneNumber,
+  // Notify user
+if (users[updated.userId]) {
+  io.to(users[updated.userId]).emit("notification", {
+    message: `Your payment ${updated._id} is now Paid. Receipt: ${receipt}`,
+    type: "status",
   });
+}
+
+// Notify admins
+admins.forEach((adminSocketId) => {
+  io.to(adminSocketId).emit("notification", {
+    message: `${updated.fullName} completed payment for parcel ${updated.landId} (Transaction ID: ${updated._id})`,
+    type: "admin",
+  });
+});
+
   console.log("📡 WebSocket paymentSuccess emitted");
 }
 
@@ -418,8 +450,28 @@ const io = new Server(server, {
   }
 });
 
+const users = {};  // userId -> socket.id
+const admins = []; // array of admin socket IDs
+
 io.on("connection", (socket) => {
   console.log("Client connected:", socket.id);
+
+  // Listen for registration
+  socket.on("register", ({ userType, userId }) => {
+    if (userType === "user") users[userId] = socket.id;
+    if (userType === "admin") admins.push(socket.id);
+    console.log(`Registered ${userType}: ${userId || socket.id}`);
+  });
+
+  // Cleanup on disconnect
+  socket.on("disconnect", () => {
+    for (const uid in users) {
+      if (users[uid] === socket.id) delete users[uid];
+    }
+    const index = admins.indexOf(socket.id);
+    if (index > -1) admins.splice(index, 1);
+    console.log("Client disconnected:", socket.id);
+  });
 });
 
 app.set("io", io);

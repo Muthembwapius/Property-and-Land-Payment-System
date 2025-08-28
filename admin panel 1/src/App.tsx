@@ -1,22 +1,25 @@
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, Navigate } from "react-router-dom";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import LandList from "./pages/LandList";
 import Purchases from "./pages/Purchases";
 import AdminLayout from "./layouts/AdminLayout";
-import ProtectedRoute from "./routes/ProtectedRoute"; // or remove for now to simplify
 
 function App() {
   return (
     <Routes>
-      <Route path="/login" element={<Login />} />
+      {/* Default route shows Login first */}
+      <Route path="/" element={<Login />} />
 
       {/* AdminLayout wraps protected routes */}
       <Route element={<AdminLayout />}>
-        <Route path="/" element={<Dashboard />} />
+        <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/landlist" element={<LandList />} />
         <Route path="/purchases" element={<Purchases />} />
       </Route>
+
+      {/* Catch-all: redirect unknown routes to Login */}
+      <Route path="*" element={<Navigate to="/" />} />
     </Routes>
   );
 }
